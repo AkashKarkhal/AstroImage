@@ -1,75 +1,126 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from "react";
+import {
+  View,
+  Text,
+  Image,
+  ScrollView,
+  StyleSheet,
+  ActivityIndicator,
+} from "react-native";
+import axios from "axios";
 
-import { HelloWave } from '@/components/HelloWave';
-import ParallaxScrollView from '@/components/ParallaxScrollView';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
+type ApodData = {
+  title: string;
+  date: string;
+  url: string;
+  explanation: string;
+  media_type: string;
+};
 
-export default function HomeScreen() {
+export default function App() {
+  const [apodData, setApodData] = useState<ApodData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const API_KEY = "aAGtoxASoqpwBd9TNAqHutTnthvGvQXRAnjwY7rO"; // Replace with your NASA API key
+  const API_URL = `https://api.nasa.gov/planetary/apod?api_key=${API_KEY}`;
+
+  useEffect(() => {
+    axios
+      .get(API_URL)
+      .then((res) => {
+        setApodData(res.data);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error("Error fetching NASA data", err);
+        setLoading(false);
+      });
+  }, []);
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#2196F3" />
+        <Text>Loading NASA Data...</Text>
+      </View>
+    );
+  }
+
+  if (!apodData) {
+    return (
+      <View style={styles.center}>
+        <Text>Error loading data</Text>
+      </View>
+    );
+  }
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.title}>{apodData.title}</Text>
+      <Text style={styles.date}>{apodData.date}</Text>
+      {apodData.media_type === "image" ? (
+        <Image source={{ uri: apodData.url }} style={styles.image} />
+      ) : (
+        <Text style={styles.error}>Today's APOD is not an image.</Text>
+      )}
+      <View style = {styles.desccontainer}>
+        <Text style={styles.description}>{apodData.explanation}</Text>
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    padding: 10,
+    paddingTop: 40,
+    alignItems: "center",
+    backgroundColor: "#000",
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  title: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: "yellow",
+    textAlign: "center",
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  date: {
+    fontSize: 14,
+    color: "red",
+    marginVertical: 8,
   },
+  image: {
+    width: "100%",
+    height: 300,
+    resizeMode: "contain",
+    borderRadius: 10,
+    marginVertical: 10,
+  },
+  description: {
+    fontSize: 16,
+    color: "white",
+    textAlign: "justify",
+    marginTop: 10,
+  },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#000",
+  },
+  error: {
+    color: "red",
+    fontSize: 16,
+  },
+  desccontainer: {
+  backgroundColor: "#1E1E1E", // dark grey for contrast
+  padding: 12,
+  borderRadius: 8,
+  marginTop: 10,
+  shadowColor: "white",
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.5,
+  shadowRadius: 4,
+  elevation: 5, // Android shadow
+}
+
 });
